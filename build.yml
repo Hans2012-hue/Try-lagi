@@ -1,0 +1,29 @@
+name: Build TryApk
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak proyek
+        run: unzip -o TryApk.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build pustaka proxy
+        run: |
+          git clone --recursive --depth 1 --shallow-submodules https://github.com/heiher/hev-socks5-tunnel hev/jni
+          cd hev
+          "$ANDROID_NDK_LATEST_HOME/ndk-build" -j4
+          mkdir -p ../TryApk/app/src/main/jniLibs
+          cp -r libs/* ../TryApk/app/src/main/jniLibs/
+      - name: Build APK
+        run: gradle -p TryApk assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TryApk
+          path: TryApk/app/build/outputs/apk/debug/app-debug.apk
